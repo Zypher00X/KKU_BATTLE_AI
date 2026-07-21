@@ -16,7 +16,7 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 # ปรับโมเดลมาใช้รุ่นที่ให้บริการเต็มรูปแบบและเสถียร เช่น gemini-2.5-flash หรือ gemini-1.5-flash
-MODEL_NAME = 'gemini-3.1-flash'
+MODEL_NAME = 'gemini-3.1-flash-lite'
 
 app = Flask(__name__, template_folder='.', static_folder='.')
 
