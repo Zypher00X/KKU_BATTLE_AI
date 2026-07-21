@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KKU Smart Study Buddy</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* สีกำหนดเองตามแบรนด์ KKU (สีดินแดง) */
+        .bg-kku { background-color: #A73B24; }
+        .text-kku { color: #A73B24; }
+        .border-kku { border-color: #A73B24; }
+        .hover-bg-kku:hover { background-color: #8E301C; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans min-h-screen flex flex-col">
+
+    <!-- Header Navigation -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-kku rounded-lg flex items-center justify-center text-white font-bold text-xl">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-900">KKU Smart Study Buddy</h1>
+                    <p class="text-xs text-gray-500">Super App for Next Gen KKU</p>
+                </div>
+            </div>
+            <span class="bg-orange-100 text-kku text-xs font-semibold px-2.5 py-0.5 rounded-full">AI Powered</span>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Input (5 Columns on Large Screen) -->
+        <section class="lg:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col space-y-4">
+            <div>
+                <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-kku"></i>
+                    แหล่งข้อมูลเรียนรู้
+                </h2>
+                <p class="text-sm text-gray-500">เลือกอัปโหลดไฟล์สไลด์ PDF หรือใช้วิธีวางเนื้อหาสำหรับการประมวลผล</p>
+            </div>
+
+            <!-- Option 1: File Upload Dropzone -->
+            <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center hover:border-orange-400 transition cursor-pointer relative" id="drop-zone">
+                <input type="file" id="file-input" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.txt,.docx" onchange="handleFileSelect(this)">
+                
+                <!-- Prompt State -->
+                <div id="upload-prompt" class="space-y-1.5 py-2">
+                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-400"></i>
+                    <p class="text-sm font-semibold text-gray-700">อัปโหลดไฟล์บทเรียน</p>
+                    <p class="text-xs text-gray-400">รองรับ PDF, TXT, DOCX (ลากวางที่นี่หรือคลิกเพื่อเลือก)</p>
+                </div>
+
+                <!-- Selected File Info State -->
+                <div id="file-info-state" class="hidden flex flex-col items-center justify-center space-y-2 py-2">
+                    <i id="file-icon" class="fa-solid text-4xl text-red-500"></i>
+                    <div>
+                        <p id="file-name" class="text-sm font-semibold text-gray-700 max-w-[250px] truncate">filename.pdf</p>
+                        <p id="file-size" class="text-xs text-gray-400">0 KB</p>
+                    </div>
+                    <button type="button" onclick="clearSelectedFile(event)" class="text-xs text-red-500 font-semibold hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-trash-can"></i> ลบไฟล์ที่เลือก
+                    </button>
+                </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="flex items-center my-1">
+                <hr class="flex-grow border-gray-200">
+                <span class="px-3 text-xs text-gray-400 font-medium">หรือ</span>
+                <hr class="flex-grow border-gray-200">
+            </div>
+
+            <!-- Option 2: Input Textarea -->
+            <div class="flex flex-col flex-grow space-y-2">
+                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">คัดลอกและวางข้อความโดยตรง</label>
+                <textarea id="raw-text" 
+                          class="w-full flex-grow p-4 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none h-60 lg:h-auto"
+                          placeholder="วางเนื้อหาบทเรียนที่นี่..."></textarea>
+            </div>
+
+            <!-- Generate Button -->
+            <button id="btn-generate" onclick="generateStudyMaterial()"
+                    class="w-full bg-kku hover-bg-kku text-white font-semibold py-3 px-4 rounded-xl transition duration-200 flex items-center justify-center gap-2 shadow-md">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>สร้างชุดการเรียนรู้อัจฉริยะ</span>
+            </button>
+        </section>
+
+        <!-- Right Column: Output (7 Columns on Large Screen) -->
+        <section class="lg:col-span-7 flex flex-col space-y-4">
+            
+            <!-- Tabs Navigation -->
+            <div class="bg-white p-1.5 rounded-xl shadow-sm border border-gray-100 flex space-x-1">
+                <button onclick="switchTab('summary')" id="tab-summary" class="tab-btn flex-1 py-2.5 text-sm font-medium rounded-lg text-white bg-kku transition duration-200">
+                    <i class="fa-solid fa-file-lines mr-1.5"></i> สรุปเนื้อหา
+                </button>
+                <button onclick="switchTab('flashcards')" id="tab-flashcards" class="tab-btn flex-1 py-2.5 text-sm font-medium rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition duration-200">
+                    <i class="fa-solid fa-clone mr-1.5"></i> บัตรคำจำ
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn flex-1 py-2.5 text-sm font-medium rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition duration-200">
+                    <i class="fa-solid fa-circle-question mr-1.5"></i> แบบทดสอบ
+                </button>
+            </div>
+
+            <!-- Output Container -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex-grow min-h-[400px] flex flex-col">
+                
+                <!-- Placeholder State -->
+                <div id="placeholder-state" class="flex-grow flex flex-col items-center justify-center text-center p-8">
+                    <div class="w-20 h-20 bg-orange-50 rounded-full flex items-center justify-center text-kku mb-4">
+                        <i class="fa-solid fa-book-open-reader text-3xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-800">ระบบพร้อมทำงานแล้ว</h3>
+                    <p class="text-sm text-gray-500 max-w-sm mt-1">อัปโหลดไฟล์สไลด์ หรือวางข้อความบทเรียนเพื่อเริ่มประมวลผลด้วย AI</p>
+                </div>
+
+                <!-- Loading State -->
+                <div id="loading-state" class="hidden flex-grow flex flex-col items-center justify-center text-center p-8">
+                    <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-kku mb-4"></div>
+                    <h3 class="text-lg font-semibold text-gray-800">กำลังประมวลผลด้วย AI...</h3>
+                    <p class="text-sm text-gray-500 mt-1">ระบบกำลังวิเคราะห์เอกสารของคุณ กรุณารอสักครู่ (ประมาณ 5-15 วินาที)</p>
+                </div>
+
+                <!-- Content Area -->
+                <div id="output-content" class="hidden flex-grow flex flex-col">
+                    
+                    <!-- TAB 1: SUMMARY -->
+                    <div id="content-summary" class="tab-content space-y-4">
+                        <h3 class="text-lg font-bold text-gray-800 border-b pb-2">บทสรุปอัจฉริยะ (AI Summary)</h3>
+                        <div id="summary-result" class="text-gray-600 leading-relaxed space-y-3 prose">
+                            <!-- ข้อความสรุปจะถูกใส่ตรงนี้ -->
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: FLASHCARDS -->
+                    <div id="content-flashcards" class="tab-content hidden space-y-4">
+                        <h3 class="text-lg font-bold text-gray-800 border-b pb-2">บัตรคำช่วยจำ (AI Flashcards)</h3>
+                        <div id="flashcards-result" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- บัตรคำจะถูกใส่ตรงนี้ -->
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: QUIZ -->
+                    <div id="content-quiz" class="tab-content hidden space-y-4">
+                        <h3 class="text-lg font-bold text-gray-800 border-b pb-2">คลังข้อสอบจำลอง (AI Interactive Quiz)</h3>
+                        <div id="quiz-result" class="space-y-6">
+                            <!-- ข้อสอบจะถูกใส่ตรงนี้ -->
+                        </div>
+                        <div class="pt-4 border-t flex justify-end">
+                            <button id="btn-submit-quiz" onclick="gradeQuiz()" class="bg-kku hover-bg-kku text-white font-semibold py-2 px-6 rounded-lg transition duration-200">
+                                ตรวจคำตอบของฉัน
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 py-4 mt-6">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-gray-400">
+            &copy; 2026 KKU Smart Study Buddy. Powered by Gemini API & Flask.
+        </div>
+    </footer>
+
+    <!-- JavaScript - Tab Switching & File Upload Handlers -->
+    <!-- JavaScript - Tab Switching, API & Render Handlers -->
+    <script>
+        let currentQuizData = []; // เก็บข้อสอบไว้ตรวจคำตอบทีหลัง
+
+        // ฟังก์ชันสลับแท็บ
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn flex-1 py-2.5 text-sm font-medium rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition duration-200";
+            });
+
+            document.getElementById(`content-${tabId}`).classList.remove('hidden');
+
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.className = "tab-btn flex-1 py-2.5 text-sm font-medium rounded-lg text-white bg-kku transition duration-200";
+        }
+
+        // ฟังก์ชันเมื่อผู้ใช้เลือกไฟล์
+        function handleFileSelect(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const allowedExtensions = /(\.pdf|\.txt)$/i; // จำกัดเฉพาะ .pdf และ .txt ก่อนเพื่อความเสถียร
+            if (!allowedExtensions.exec(file.name)) {
+                alert("กรุณาเลือกไฟล์ประเภท PDF หรือ TXT เท่านั้นครับ");
+                input.value = '';
+                return;
+            }
+
+            const fileIcon = document.getElementById('file-icon');
+            fileIcon.className = "fa-solid text-4xl mb-1";
+            if (file.name.endsWith('.pdf')) {
+                fileIcon.className += " fa-file-pdf text-red-500";
+            } else {
+                fileIcon.className += " fa-file-lines text-gray-500";
+            }
+
+            document.getElementById('file-name').innerText = file.name;
+            document.getElementById('file-size').innerText = (file.size / 1024).toFixed(2) + " KB";
+
+            document.getElementById('upload-prompt').classList.add('hidden');
+            document.getElementById('file-info-state').classList.remove('hidden');
+            document.getElementById('drop-zone').classList.add('border-orange-400');
+        }
+
+        // ฟังก์ชันลบไฟล์ที่เลือกออก
+        function clearSelectedFile(event) {
+            event.stopPropagation();
+            const fileInput = document.getElementById('file-input');
+            fileInput.value = '';
+
+            document.getElementById('upload-prompt').classList.remove('hidden');
+            document.getElementById('file-info-state').classList.add('hidden');
+            document.getElementById('drop-zone').classList.remove('border-orange-400');
+        }
+
+        // ฟังก์ชันแปลงข้อความ Markdown เบื้องต้นให้เป็น HTML
+        function parseMarkdown(text) {
+            if (!text) return '';
+            let html = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // ตัวหนา **
+                .replace(/\*(.*?)\*/g, '<em>$1</em>') // ตัวเอียง *
+                .replace(/### (.*?)\n/g, '<h4 class="text-md font-bold text-gray-800 mt-3 mb-1">$1</h4>') // หัวข้อย่อย ###
+                .replace(/## (.*?)\n/g, '<h3 class="text-lg font-bold text-gray-900 mt-4 mb-2">$1</h3>') // หัวข้อหลัก ##
+                .replace(/- (.*?)\n/g, '<li class="ml-4 list-disc text-sm text-gray-600">$1</li>') // รายการ -
+                .replace(/\n/g, '<br>'); // บรรทัดใหม่
+            return html;
+        }
+
+        // ฟังก์ชันสลับการปิด-เปิด ความหมายบนบัตรคำ
+        function toggleFlashcard(index) {
+            const defDiv = document.getElementById(`card-def-${index}`);
+            const hintP = document.getElementById(`card-hint-${index}`);
+            if (defDiv.classList.contains('hidden')) {
+                defDiv.classList.remove('hidden');
+                hintP.innerHTML = '<i class="fa-solid fa-eye-slash"></i> คลิกเพื่อซ่อน';
+            } else {
+                defDiv.classList.add('hidden');
+                hintP.innerHTML = '<i class="fa-solid fa-eye"></i> คลิกเพื่อดูคำอธิบาย';
+            }
+        }
+
+        // ฟังก์ชันส่งไปประมวลผลที่หลังบ้าน
+        async function generateStudyMaterial() {
+            const rawText = document.getElementById('raw-text').value.trim();
+            const fileInput = document.getElementById('file-input');
+            const hasFile = fileInput.files.length > 0;
+
+            if (!rawText && !hasFile) {
+                alert("กรุณากรอกข้อความบทเรียน หรืออัปโหลดไฟล์เอกสารอย่างใดอย่างหนึ่งก่อนกดยืนยันครับ");
+                return;
+            }
+
+            // แสดงหน้าจอรอผลลัพธ์
+            document.getElementById('placeholder-state').classList.add('hidden');
+            document.getElementById('output-content').classList.add('hidden');
+            document.getElementById('loading-state').classList.remove('hidden');
+
+            const formData = new FormData();
+            if (hasFile) {
+                formData.append('file', fileInput.files[0]);
+            } else {
+                formData.append('text', rawText);
+            }
+
+            try {
+                // ส่งข้อมูลไปยังหลังบ้านผ่าน API Route ที่ระบุไว้ใน Flask
+                const response = await fetch('/generate-materials', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    renderResults(result.data);
+                } else {
+                    alert(result.message || 'เกิดข้อผิดพลาดในการประมวลผลของ AI');
+                    resetToPlaceholder();
+                }
+            } catch (error) {
+                console.error('Error processing:', error);
+                alert('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ระบบหลังบ้านได้');
+                resetToPlaceholder();
+            }
+        }
+
+        function resetToPlaceholder() {
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('placeholder-state').classList.remove('hidden');
+        }
+
+        // ฟังก์ชันวาดผลลัพธ์ลงบนหน้าเว็บ
+        function renderResults(data) {
+            // 1. จัดการสรุปเนื้อหา
+            const summaryResult = document.getElementById('summary-result');
+            summaryResult.innerHTML = parseMarkdown(data.summary);
+
+            // 2. จัดการบัตรคำ (Flashcards)
+            const flashcardsResult = document.getElementById('flashcards-result');
+            flashcardsResult.innerHTML = '';
+            data.flashcards.forEach((card, index) => {
+                flashcardsResult.innerHTML += `
+                    <div class="border border-gray-200 p-4 rounded-xl hover:shadow-md transition bg-orange-50/30 cursor-pointer" onclick="toggleFlashcard(${index})">
+                        <p class="font-bold text-kku text-xs mb-1">หัวข้อ/คำสำคัญ:</p>
+                        <p class="text-gray-800 font-semibold text-sm">${card.term}</p>
+                        <div id="card-def-${index}" class="hidden mt-2 pt-2 border-t border-gray-200 text-xs text-gray-600 transition-all">
+                            ${card.definition}
+                        </div>
+                        <p class="text-[10px] text-gray-400 mt-2 text-right italic" id="card-hint-${index}">
+                            <i class="fa-solid fa-eye"></i> คลิกเพื่อดูคำอธิบาย
+                        </p>
+                    </div>
+                `;
+            });
+
+            // 3. จัดการข้อสอบ (Quiz)
+            const quizResult = document.getElementById('quiz-result');
+            quizResult.innerHTML = '';
+            currentQuizData = data.quiz; // เก็บข้อมูลข้อสอบไว้
+
+            data.quiz.forEach((q, qIndex) => {
+                let optionsHtml = '';
+                q.options.forEach((opt, optIndex) => {
+                    optionsHtml += `
+                        <label class="flex items-start space-x-3 p-3 rounded-lg border border-gray-150 hover:bg-gray-50 cursor-pointer transition">
+                            <input type="radio" name="quiz-${qIndex}" value="${optIndex}" class="mt-1 text-kku focus:ring-kku">
+                            <span class="text-sm text-gray-700">${opt}</span>
+                        </label>
+                    `;
+                });
+
+                quizResult.innerHTML += `
+                    <div class="bg-gray-50 p-5 rounded-xl border border-gray-100 space-y-3" id="quiz-block-${qIndex}">
+                        <p class="font-semibold text-gray-800 text-sm"><span class="text-kku font-bold">ข้อที่ ${qIndex + 1}:</span> ${q.question}</p>
+                        <div class="grid grid-cols-1 gap-2 pl-2">
+                            ${optionsHtml}
+                        </div>
+                        <div id="quiz-explanation-${qIndex}" class="hidden p-3 bg-blue-50 text-blue-800 text-xs rounded-lg border border-blue-100 mt-2">
+                            <p class="font-bold"><i class="fa-solid fa-circle-info"></i> คำอธิบาย:</p>
+                            <p class="mt-0.5">${q.explanation}</p>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // แสดงส่วนผลลัพธ์ ซ่อนสถานะโหลด
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('output-content').classList.remove('hidden');
+            switchTab('summary'); // สลับไปหน้าแท็บสรุปอัตโนมัติเมื่อทำเสร็จ
+        }
+
+        // ฟังก์ชันตรวจคำตอบและให้คะแนนข้อสอบ
+        function gradeQuiz() {
+            if (currentQuizData.length === 0) return;
+            
+            let score = 0;
+            currentQuizData.forEach((q, qIndex) => {
+                const selected = document.querySelector(`input[name="quiz-${qIndex}"]:checked`);
+                const explanationBlock = document.getElementById(`quiz-explanation-${qIndex}`);
+                const quizBlock = document.getElementById(`quiz-block-${qIndex}`);
+                
+                // แสดงผลคำอธิบายของแต่ละข้อ
+                explanationBlock.classList.remove('hidden');
+                
+                if (selected) {
+                    const answerVal = parseInt(selected.value);
+                    if (answerVal === q.answer) {
+                        score++;
+                        quizBlock.className = "bg-green-50 p-5 rounded-xl border border-green-200 space-y-3";
+                    } else {
+                        quizBlock.className = "bg-red-50 p-5 rounded-xl border border-red-200 space-y-3";
+                    }
+                } else {
+                    quizBlock.className = "bg-red-50 p-5 rounded-xl border border-red-200 space-y-3";
+                }
+            });
+
+            // เลื่อนหน้าต่างแสดงผลกลับไปบนสุดของแท็บข้อสอบเพื่อความสะดวกในการดูคะแนน
+            document.getElementById('content-quiz').scrollIntoView({ behavior: 'smooth' });
+            alert(`คุณทำแบบทดสอบได้คะแนน ${score} เต็ม ${currentQuizData.length} คะแนน!\nเลื่อนลงตรวจสอบคำอธิบายในแต่ละข้อได้เลยครับ`);
+        }
+    </script>
+</body>
+</html>
